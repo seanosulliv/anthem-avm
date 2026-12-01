@@ -1,0 +1,145 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to your Anthem receiver",
+        "data": {
+          "host": "Host",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "IP address or host name of the receiver.",
+          "port": "IP control port. The receiver's default is 14999."
+        }
+      },
+      "reconfigure": {
+        "title": "Change the connection",
+        "data": {
+          "host": "Host",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "IP address or host name of the receiver.",
+          "port": "IP control port. The receiver's default is 14999."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not connect. Check the address, and that the receiver has IP control enabled.",
+      "unsupported": "The device answered but did not identify itself as a supported receiver."
+    },
+    "abort": {
+      "already_configured": "This receiver is already set up.",
+      "reconfigure_successful": "Connection updated.",
+      "unique_id_mismatch": "That address belongs to a different receiver."
+    }
+  },
+  "entity": {
+    "media_player": {
+      "zone_1": {
+        "name": "Main zone"
+      }
+    },
+    "number": {
+      "volume_db": {
+        "name": "Volume"
+      },
+      "bass": {
+        "name": "Bass"
+      },
+      "treble": {
+        "name": "Treble"
+      },
+      "balance": {
+        "name": "Balance"
+      },
+      "front_panel_brightness": {
+        "name": "Front panel brightness"
+      },
+      "lip_sync": {
+        "name": "Lip sync"
+      },
+      "level_subwoofer": {
+        "name": "Subwoofer level"
+      },
+      "level_front": {
+        "name": "Front level"
+      },
+      "level_front_wide": {
+        "name": "Front wide level"
+      },
+      "level_center": {
+        "name": "Center level"
+      },
+      "level_surround": {
+        "name": "Surround level"
+      },
+      "level_back": {
+        "name": "Back level"
+      },
+      "level_height_1": {
+        "name": "Height 1 level"
+      },
+      "level_height_2": {
+        "name": "Height 2 level"
+      },
+      "level_height_3": {
+        "name": "Height 3 level"
+      },
+      "level_lfe": {
+        "name": "LFE level"
+      }
+    },
+    "remote": {
+      "remote": {
+        "name": "Remote"
+      }
+    },
+    "select": {
+      "input": {
+        "name": "Input"
+      },
+      "zone_2_input": {
+        "name": "Input"
+      },
+      "sound_mode": {
+        "name": "Sound mode"
+      },
+      "dolby_post_processing": {
+        "name": "Dolby post-processing"
+      }
+    },
+    "sensor": {
+      "audio_format": {
+        "name": "Audio format"
+      },
+      "audio_rate": {
+        "name": "Audio rate"
+      },
+      "sample_rate": {
+        "name": "Sample rate"
+      },
+      "video_resolution": {
+        "name": "Video resolution"
+      }
+    },
+    "switch": {
+      "room_correction": {
+        "name": "Room correction"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Anthem AVM options",
+        "data": {
+          "enable_zone_2": "Show Zone 2"
+        },
+        "data_description": {
+          "enable_zone_2": "Turn off to hide Zone 2 if you don't use it. Its entities are removed."
+        }
+      }
+    }
+  }
+}
