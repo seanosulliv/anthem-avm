@@ -71,6 +71,9 @@ Keys: `0`-`9`, `power_on`, `power_off`, `setup`, `input`, `mode`, `dim`,
 
 ## Development
 
+The icon is drawn by `tools/make_icon.py` (no dependencies) into
+`custom_components/anthem_avm/brand/`.
+
 ```bash
 python3 -m unittest discover tests
 ```
