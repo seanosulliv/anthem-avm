@@ -1,0 +1,167 @@
+# Anthem AVM 70 dashboard: Main zone, Remote and Zone 2 on separate views.
+#
+# Paste into a dashboard's raw configuration editor: open the dashboard, then
+# three-dot menu > Edit dashboard > three-dot menu > Raw configuration editor.
+# Entity names are already filled in for your receiver.
+#
+# If you hide Zone 2 in the integration's options, delete the last view.
+title: Theater
+views:
+  - title: Main zone
+    path: main-zone
+    icon: mdi:home-theater
+    type: sections
+    max_columns: 2
+    sections:
+      # Controls, in the order you use them.
+      - type: grid
+        cards:
+          - type: tile
+            entity: media_player.living_room_avm_70_43f27a_main_zone
+            name: Power
+            icon: mdi:power
+            state_content: state
+            tap_action:
+              action: perform-action
+              perform_action: media_player.toggle
+              target: {entity_id: media_player.living_room_avm_70_43f27a_main_zone}
+            icon_tap_action:
+              action: perform-action
+              perform_action: media_player.toggle
+              target: {entity_id: media_player.living_room_avm_70_43f27a_main_zone}
+          - type: tile
+            entity: select.living_room_avm_70_43f27a_input
+            name: Input
+            features:
+              - type: select-options
+          - type: tile
+            entity: media_player.living_room_avm_70_43f27a_main_zone
+            name: Volume
+            state_content: volume_level
+            features:
+              - type: media-player-volume-slider
+          - type: tile
+            entity: select.living_room_avm_70_43f27a_dolby_post_processing
+            name: Dolby post-processing
+            features:
+              - type: select-options
+          - type: tile
+            entity: select.living_room_avm_70_43f27a_sound_mode
+            name: Sound mode
+            features:
+              - type: select-options
+          - type: tile
+            entity: number.living_room_avm_70_43f27a_lip_sync
+            name: Lip sync
+            features:
+              - type: numeric-input
+                style: slider
+      # Tone, then all the levels together underneath.
+      - type: grid
+        cards:
+          - type: entities
+            title: Tone
+            entities:
+              - entity: number.living_room_avm_70_43f27a_treble
+                name: Treble
+              - entity: number.living_room_avm_70_43f27a_bass
+                name: Bass
+          - type: entities
+            title: Levels
+            entities:
+              - entity: number.living_room_avm_70_43f27a_front_level
+                name: Front
+              - entity: number.living_room_avm_70_43f27a_center_level
+                name: Center
+              - entity: number.living_room_avm_70_43f27a_surround_level
+                name: Surround
+              - entity: number.living_room_avm_70_43f27a_subwoofer_level
+                name: Subwoofer
+
+  - title: Remote
+    path: remote
+    icon: mdi:remote
+    type: sections
+    max_columns: 1
+    sections:
+      - type: grid
+        cards:
+          - type: button
+            name: Setup
+            icon: mdi:cog
+            grid_options: {columns: 4, rows: 2}
+            tap_action: {action: perform-action, perform_action: remote.send_command, target: {entity_id: remote.living_room_avm_70_43f27a_remote}, data: {command: setup}}
+          - type: button
+            name: Up
+            icon: mdi:chevron-up
+            grid_options: {columns: 4, rows: 2}
+            tap_action: {action: perform-action, perform_action: remote.send_command, target: {entity_id: remote.living_room_avm_70_43f27a_remote}, data: {command: up}}
+          - type: button
+            name: Info
+            icon: mdi:information
+            grid_options: {columns: 4, rows: 2}
+            tap_action: {action: perform-action, perform_action: remote.send_command, target: {entity_id: remote.living_room_avm_70_43f27a_remote}, data: {command: info}}
+          - type: button
+            name: Left
+            icon: mdi:chevron-left
+            grid_options: {columns: 4, rows: 2}
+            tap_action: {action: perform-action, perform_action: remote.send_command, target: {entity_id: remote.living_room_avm_70_43f27a_remote}, data: {command: left}}
+          - type: button
+            name: Select
+            icon: mdi:circle-slice-8
+            grid_options: {columns: 4, rows: 2}
+            tap_action: {action: perform-action, perform_action: remote.send_command, target: {entity_id: remote.living_room_avm_70_43f27a_remote}, data: {command: select}}
+          - type: button
+            name: Right
+            icon: mdi:chevron-right
+            grid_options: {columns: 4, rows: 2}
+            tap_action: {action: perform-action, perform_action: remote.send_command, target: {entity_id: remote.living_room_avm_70_43f27a_remote}, data: {command: right}}
+          - type: button
+            name: Mode
+            icon: mdi:surround-sound
+            grid_options: {columns: 4, rows: 2}
+            tap_action: {action: perform-action, perform_action: remote.send_command, target: {entity_id: remote.living_room_avm_70_43f27a_remote}, data: {command: mode}}
+          - type: button
+            name: Down
+            icon: mdi:chevron-down
+            grid_options: {columns: 4, rows: 2}
+            tap_action: {action: perform-action, perform_action: remote.send_command, target: {entity_id: remote.living_room_avm_70_43f27a_remote}, data: {command: down}}
+          - type: button
+            name: Dim
+            icon: mdi:brightness-6
+            grid_options: {columns: 4, rows: 2}
+            tap_action: {action: perform-action, perform_action: remote.send_command, target: {entity_id: remote.living_room_avm_70_43f27a_remote}, data: {command: dim}}
+
+  # Delete this view if you hide Zone 2.
+  - title: Zone 2
+    path: zone-2
+    icon: mdi:speaker
+    type: sections
+    max_columns: 1
+    sections:
+      - type: grid
+        cards:
+          - type: tile
+            entity: media_player.living_room_avm_70_43f27a_zone_2
+            name: Power
+            icon: mdi:power
+            state_content: state
+            tap_action:
+              action: perform-action
+              perform_action: media_player.toggle
+              target: {entity_id: media_player.living_room_avm_70_43f27a_zone_2}
+            icon_tap_action:
+              action: perform-action
+              perform_action: media_player.toggle
+              target: {entity_id: media_player.living_room_avm_70_43f27a_zone_2}
+          - type: tile
+            entity: select.living_room_avm_70_43f27a_zone_2_input
+            name: Input
+            features:
+              - type: select-options
+          - type: tile
+            entity: media_player.living_room_avm_70_43f27a_zone_2
+            name: Volume
+            state_content: volume_level
+            features:
+              - type: media-player-volume-slider

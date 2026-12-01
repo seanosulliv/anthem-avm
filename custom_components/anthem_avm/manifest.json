@@ -1,0 +1,14 @@
+{
+  "domain": "anthem_avm",
+  "name": "Anthem AVM 70 / MRX x40",
+  "codeowners": [
+    "@seanosulliv"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/seanosulliv/anthem-avm",
+  "integration_type": "device",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/seanosulliv/anthem-avm/issues",
+  "requirements": [],
+  "version": "0.4.1"
+}
