@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from homeassistant.components.select import SelectEntity
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import AvmConfigEntry
@@ -48,7 +49,11 @@ class AvmInput(AvmEntity, SelectEntity):
         return self.client.inputs().get(self.client.get_int(f"Z{self.zone}INP"))
 
     async def async_select_option(self, option: str) -> None:
-        number = next(n for n, name in self.client.inputs().items() if name == option)
+        number = next(
+            (n for n, name in self.client.inputs().items() if name == option), None
+        )
+        if number is None:  # the input was renamed or removed a moment ago
+            raise ServiceValidationError(f"Unknown input: {option}")
         await self._run(self.client.set(f"Z{self.zone}INP", number))
 
 

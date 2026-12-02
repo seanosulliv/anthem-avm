@@ -78,7 +78,8 @@ class AvmNumber(AvmEntity, NumberEntity):
         return self.client.get_float(self.command)
 
     async def async_set_native_value(self, value: float) -> None:
-        await self._run(self.client.set(self.command, f"{value:.1f}"))
+        # "+ 0.0" turns -0.0 into 0.0, which the receiver accepts.
+        await self._run(self.client.set(self.command, f"{value + 0.0:.1f}"))
 
 
 class AvmVolume(AvmNumber):

@@ -9,11 +9,24 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+import time
 from collections.abc import Callable
 
 _LOGGER = logging.getLogger(__name__)
 
 DEFAULT_PORT = 14999
+
+# Timeouts, in seconds. The receiver is on the local network, so replies take
+# milliseconds; these allow for a congested wifi link and nothing more.
+CONNECT_TIMEOUT = 4.0
+REPLY_TIMEOUT = 3.0
+# How often to check the connection is alive (one tiny query).
+HEARTBEAT_INTERVAL = 15.0
+# How often to reread everything. The receiver announces its own changes, so
+# this is only a safety net. It is shortened if announcements are switched off.
+REFRESH_INTERVAL = 60.0
+REFRESH_INTERVAL_NO_PUSH = 20.0
+MAX_RECONNECT_DELAY = 30.0
 ZONES = (1, 2)
 MAX_INPUTS = 30
 
@@ -64,7 +77,7 @@ LEVEL_CHANNELS = {
 }
 
 _STATIC_KEYS = ("IDM", "IDS", "EMAC", "GSN", "GCDN", "ICN")
-_GLOBAL_KEYS = ("GCFPB", "GCMMV", "GCZ2MMV")
+_GLOBAL_KEYS = ("GCFPB", "GCMMV", "GCZ2MMV", "GCTXS")
 _ZONE_KEYS = ("POW", "VOL", "PVOL", "MUT", "INP")
 _MAIN_ONLY_KEYS = (
     "ALM", "BAL", "TON0", "TON1", "AIN", "AIR", "SRT", "IRH", "IRV",
@@ -121,14 +134,21 @@ class AvmClient:
         host: str,
         port: int = DEFAULT_PORT,
         *,
-        poll_interval: float = 20.0,
-        timeout: float = 5.0,
+        heartbeat_interval: float = HEARTBEAT_INTERVAL,
+        refresh_interval: float = REFRESH_INTERVAL,
+        timeout: float = REPLY_TIMEOUT,
+        connect_timeout: float = CONNECT_TIMEOUT,
     ) -> None:
         self.host = host
         self.port = port
         self.state: dict[str, str] = {}
-        self._poll_interval = poll_interval
+        self._heartbeat_interval = heartbeat_interval
+        self._refresh_interval = refresh_interval
         self._timeout = timeout
+        self._connect_timeout = connect_timeout
+        self._settle_again = False
+        self.settle_delay = 1.0  # let a burst of changes finish
+        self.settle_again_delay = 4.0  # a receiver powering on is slow to settle
         self._writer: asyncio.StreamWriter | None = None
         self._reader_task: asyncio.Task | None = None
         self._run_task: asyncio.Task | None = None
@@ -179,7 +199,10 @@ class AvmClient:
 
     def _notify(self) -> None:
         for callback in list(self._listeners):
-            callback()
+            try:
+                callback()
+            except Exception:  # noqa: BLE001 - one listener must not stop the rest
+                _LOGGER.exception("Error in a state listener")
 
     # -- lifecycle -----------------------------------------------------
 
@@ -188,7 +211,7 @@ class AvmClient:
         try:
             await self._connect()
             await self.refresh(full=True)
-        except AvmError:
+        except BaseException:  # includes cancellation while Home Assistant sets up
             await self._disconnect()
             raise
         self._run_task = asyncio.create_task(self._run())
@@ -204,7 +227,7 @@ class AvmClient:
     async def _connect(self) -> None:
         try:
             reader, writer = await asyncio.wait_for(
-                asyncio.open_connection(self.host, self.port), self._timeout
+                asyncio.open_connection(self.host, self.port), self._connect_timeout
             )
         except (OSError, TimeoutError) as err:
             raise AvmConnectionError(
@@ -235,31 +258,55 @@ class AvmClient:
 
     async def _run(self) -> None:
         delay = 1.0
+        last_refresh = time.monotonic()
         while True:
             try:
                 if not self.connected:
                     await self._disconnect()
                     await self._connect()
                     await self.refresh(full=True)
+                    last_refresh = time.monotonic()
                     _LOGGER.info("Reconnected to %s", self.host)
                     self._notify()
                     delay = 1.0
                 self._refresh_now.clear()
                 try:
                     await asyncio.wait_for(
-                        self._refresh_now.wait(), self._poll_interval
+                        self._refresh_now.wait(), self._heartbeat_interval
                     )
-                    # Let a burst of changes (power on, input switch) settle.
-                    await asyncio.sleep(1.0)
+                    triggered = True
                 except TimeoutError:
-                    pass
-                if self.connected:
+                    triggered = False
+                if not self.connected:
+                    continue
+                if triggered:
+                    await asyncio.sleep(self.settle_delay)
                     await self.refresh()
+                    again, self._settle_again = self._settle_again, False
+                    if again and self.connected:
+                        await asyncio.sleep(self.settle_again_delay)
+                        await self.refresh()
+                    last_refresh = time.monotonic()
+                elif time.monotonic() - last_refresh >= self._refresh_period():
+                    await self.refresh()
+                    last_refresh = time.monotonic()
+                else:
+                    await self._heartbeat()
             except AvmError as err:
                 _LOGGER.debug("Connection problem with %s: %s", self.host, err)
                 self._drop_connection()
                 await asyncio.sleep(delay)
-                delay = min(delay * 2, 60.0)
+                delay = min(delay * 2, MAX_RECONNECT_DELAY)
+
+    def _refresh_period(self) -> float:
+        if self.state.get("GCTXS", "1") == "1":
+            return self._refresh_interval
+        return min(self._refresh_interval, REFRESH_INTERVAL_NO_PUSH)
+
+    async def _heartbeat(self) -> None:
+        """A tiny query, to notice a connection that has silently died."""
+        async with self._command_lock:
+            await self._read_batch("IDM", ("IDM?",))
 
     # -- I/O -----------------------------------------------------------
 
@@ -271,7 +318,10 @@ class AvmClient:
                 *messages, buffer = buffer.split(b";")
                 changed = False
                 for raw in messages:
-                    changed |= self._handle(raw.decode("utf-8", "replace").strip())
+                    try:
+                        changed |= self._handle(raw.decode("utf-8", "replace").strip())
+                    except Exception:  # noqa: BLE001 - keep reading
+                        _LOGGER.exception("Could not handle %r", raw)
                 if changed:
                     self._notify()
         except OSError as err:
@@ -301,6 +351,8 @@ class AvmClient:
         if old == value:
             return False
         if old is not None and key in ("Z1POW", "Z2POW", "Z1INP", "ICN"):
+            if key in ("Z1POW", "Z2POW"):
+                self._settle_again = True
             self._refresh_now.set()
         return True
 

@@ -4,7 +4,7 @@ import asyncio
 
 REPLIES = {
     "IDM": "AVM 70", "IDS": "HD.80/00.04", "EMAC": "020000000001", "GSN": "TEST0001",
-    "GCDN": "AVM 70-TEST", "ICN": "5", "GCFPB": "0", "GCMMV": "-7.0", "GCZ2MMV": "-40.0",
+    "GCDN": "AVM 70-TEST", "GCTXS": "1", "ICN": "5", "GCFPB": "0", "GCMMV": "-7.0", "GCZ2MMV": "-40.0",
     "Z1POW": "1", "Z1VOL": "-48.0", "Z1PVOL": "13", "Z1MUT": "0", "Z1INP": "1",
     "Z2POW": "0", "Z2VOL": "-45.0", "Z2PVOL": "15", "Z2MUT": "0", "Z2INP": "1",
     "Z1ALM": "3", "Z1BAL": "0.0", "Z1TON0": "0.0", "Z1TON1": "0.0",
